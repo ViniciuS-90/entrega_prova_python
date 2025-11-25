@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pastel Tasks</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #F3EAE2; 
+            --card-color: #E6D2C3;
+            --input-bg: #E0D1C6;
+            --text-color: #5D5046;
+            --white-overlay: rgba(255, 255, 255, 0.4);
+        }
+
+        body {
+            background-color: var(--bg-color);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 40px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--text-color);
+        }
+
+        
+        .input-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            max-width: 600px;
+            margin-bottom: 50px;
+            gap: 15px;
+        }
+
+        .main-input-wrapper {
+            position: relative;
+            width: 100%;
+        }
+
+        
+        input {
+            border: none;
+            outline: none;
+            text-align: center;
+            color: white;
+            font-size: 1.5rem;
+            font-weight: 400;
+            background: rgba(0,0,0,0.05); 
+            border-radius: 50px;
+            width: 100%;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            transition: all 0.3s ease;
+        }
+        
+        input::placeholder {
+            color: white;
+            opacity: 1;
+        }
+
+        input:focus {
+            background: rgba(0,0,0,0.1);
+        }
+
+        /* Nova Tarefa */
+        #taskInput {
+            height: 60px;
+            background-color: #DDB892; 
+            background: linear-gradient(90deg, #E6D2C3 0%, #DDB892 100%);
+        }
+
+        .submit-arrow {
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            opacity: 0.8;
+            transition: opacity 0.2s;
+        }
+        .submit-arrow:hover { opacity: 1; }
+
+        /* Categoria */
+        #catInput {
+            height: 40px;
+            width: 40%;
+            font-size: 1rem;
+            background-color: #E6D2C3;
+        }
+
+        /* Texto da Caixa */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+            width: 100%;
+            max-width: 1200px;
+            align-items: start; 
+        }
+
+        /* Caixa */
+        .card {
+            background-color: var(--card-color);
+            min-height: 140px; 
+            height: auto;      
+            border-radius: 15px;
+            padding: 20px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: center; 
+            box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+            transition: transform 0.2s;
+            overflow-wrap: break-word; 
+            word-break: break-word;   
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+        }
+
+        /* Texto Categoria(se tiver) */
+        .card.has-category {
+            justify-content: flex-start; 
+            padding-top: 25px;
+        }
+
+        .card-category {
+            font-size: 1rem;
+            margin-bottom: 5px;
+            color: #5D5046;
+            font-weight: 500;
+        }
+
+        .card-task {
+            font-size: 1.2rem;
+            color: #4A3F35;
+        }
+
+        /* Texto Categoria(se não tiver) */
+        .card.no-category .card-task {
+            font-size: 1.3rem;
+            width: 80%; 
+        }
+
+        /* Check */
+        .check-circle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 24px;
+            height: 24px;
+            border: 1px solid #5D5046;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .check-circle i {
+            display: none;
+            font-size: 14px;
+            color: #5D5046;
+        }
+
+        
+        .card.completed {
+            opacity: 0.7;
+        }
+        
+        .card.completed .check-circle i {
+            display: block; 
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Inputs Area -->
+    <div class="input-container">
+        
+        <!-- Task Input -->
+        <div class="main-input-wrapper">
+            <input type="text" id="taskInput" placeholder="Nova Tarefa">
+            <i class="fas fa-chevron-right submit-arrow" onclick="addTask()"></i>
+        </div>
+
+        <!-- Category Input -->
+        <input type="text" id="catInput" placeholder="Categoria">
+    </div>
+
+    <!-- Cards Grid -->
+    <div class="grid" id="taskGrid">
+        <!-- Javascript will inject cards here -->
+    </div>
+
+    <script>
+        // Load tasks immediately
+        loadTasks();
+
+        async function loadTasks() {
+            const response = await fetch('/tasks');
+            const data = await response.json();
+            const grid = document.getElementById('taskGrid');
+            grid.innerHTML = '';
+
+            data.tasks.forEach(task => {
+                // Determine if we have a category
+                const hasCategory = task.category !== null && task.category !== "";
+                
+                // CSS class logic
+                const cardClass = hasCategory ? 'card has-category' : 'card no-category';
+                const completedClass = task.is_completed ? 'completed' : '';
+
+                // HTML Structure logic
+                let contentHtml = '';
+                if (hasCategory) {
+                    // Style 2: Category top, Task bottom
+                    contentHtml = `
+                        <div class="card-category">${task.category}</div>
+                        <div class="card-task">${task.description}</div>
+                    `;
+                } else {
+                    // Style 1: Task centered/left
+                    contentHtml = `
+                        <div class="card-task">${task.description}</div>
+                    `;
+                }
+
+                const card = document.createElement('div');
+                card.className = `${cardClass} ${completedClass}`;
+                card.innerHTML = `
+                    ${contentHtml}
+                    <div class="check-circle" onclick="toggleTask(${task.id}, ${!task.is_completed})">
+                        <i class="fas fa-check"></i>
+                    </div>
+                `;
+                
+                grid.appendChild(card);
+            });
+        }
+
+        async function addTask() {
+            const descInput = document.getElementById('taskInput');
+            const catInput = document.getElementById('catInput');
+            
+            const description = descInput.value.trim();
+            const category = catInput.value.trim();
+
+            if (!description) return alert("Please enter a task description");
+
+            await fetch('/tasks', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    description: description, 
+                    category_name: category 
+                })
+            });
+
+            // limpa inputs
+            descInput.value = '';
+            catInput.value = '';
+            loadTasks();
+        }
+
+        async function toggleTask(id, newStatus) {
+            await fetch(`/tasks/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ is_completed: newStatus })
+            });
+            loadTasks();
+        }
+    </script>
+</body>
+</html>
