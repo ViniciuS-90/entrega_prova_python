@@ -7,11 +7,11 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <style>
         :root {
-            --bg-color: #F3EAE2; 
-            --card-color: #E6D2C3;
+            --bg-color: #F3EAE2; /* Light beige background */
+            --card-color: #E6D2C3; /* Darker beige/skin tone */
             --input-bg: #E0D1C6;
             --text-color: #5D5046;
-            --white-overlay: rgba(255, 255, 255, 0.4);
+            --delete-hover: #c47676; /* Pastel Red */
         }
 
         body {
@@ -25,7 +25,7 @@
             color: var(--text-color);
         }
 
-        
+        /* --- Input Section --- */
         .input-container {
             display: flex;
             flex-direction: column;
@@ -41,7 +41,6 @@
             width: 100%;
         }
 
-        
         input {
             border: none;
             outline: none;
@@ -49,7 +48,7 @@
             color: white;
             font-size: 1.5rem;
             font-weight: 400;
-            background: rgba(0,0,0,0.05); 
+            background: rgba(0,0,0,0.05);
             border-radius: 50px;
             width: 100%;
             box-shadow: 0 2px 5px rgba(0,0,0,0.05);
@@ -65,10 +64,10 @@
             background: rgba(0,0,0,0.1);
         }
 
-        /* Nova Tarefa */
+        /* Top Bar: Nova Tarefa */
         #taskInput {
             height: 60px;
-            background-color: #DDB892; 
+            background-color: #DDB892;
             background: linear-gradient(90deg, #E6D2C3 0%, #DDB892 100%);
         }
 
@@ -85,7 +84,7 @@
         }
         .submit-arrow:hover { opacity: 1; }
 
-        /* Categoria */
+        /* Bottom Bar: Categoria */
         #catInput {
             height: 40px;
             width: 40%;
@@ -93,40 +92,39 @@
             background-color: #E6D2C3;
         }
 
-        /* Texto da Caixa */
+        /* --- Grid Section --- */
         .grid {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
             gap: 20px;
             width: 100%;
             max-width: 1200px;
-            align-items: start; 
+            align-items: start;
         }
 
-        /* Caixa */
+        /* --- Card Styles --- */
         .card {
             background-color: var(--card-color);
-            min-height: 140px; 
-            height: auto;      
+            min-height: 140px;
+            height: auto;
             border-radius: 15px;
             padding: 20px;
             position: relative;
             display: flex;
             flex-direction: column;
-            justify-content: center; 
+            justify-content: center;
             box-shadow: 0 4px 6px rgba(0,0,0,0.02);
             transition: transform 0.2s;
-            overflow-wrap: break-word; 
-            word-break: break-word;   
+            overflow-wrap: break-word;
+            word-break: break-word;
         }
 
         .card:hover {
             transform: translateY(-2px);
         }
 
-        /* Texto Categoria(se tiver) */
         .card.has-category {
-            justify-content: flex-start; 
+            justify-content: flex-start;
             padding-top: 25px;
         }
 
@@ -142,13 +140,12 @@
             color: #4A3F35;
         }
 
-        /* Texto Categoria(se não tiver) */
         .card.no-category .card-task {
             font-size: 1.3rem;
-            width: 80%; 
+            width: 80%;
         }
 
-        /* Check */
+        /* Checkmark Circle (Top Right) */
         .check-circle {
             position: absolute;
             top: 20px;
@@ -170,28 +167,44 @@
             color: #5D5046;
         }
 
-        
+        /* Completed State */
         .card.completed {
             opacity: 0.7;
         }
         
         .card.completed .check-circle i {
-            display: block; 
+            display: block;
         }
+
+        /* --- NEW: Delete Button (Bottom Right) --- */
+        .delete-btn {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            color: var(--text-color);
+            cursor: pointer;
+            opacity: 0.3; /* Subtle by default */
+            transition: all 0.2s ease;
+            font-size: 1.1rem;
+            padding: 5px; /* Increase click area */
+        }
+
+        .delete-btn:hover {
+            opacity: 1;
+            color: var(--delete-hover); /* Turns pastel red */
+            transform: scale(1.1);
+        }
+
     </style>
 </head>
 <body>
 
     <!-- Inputs Area -->
     <div class="input-container">
-        
-        <!-- Task Input -->
         <div class="main-input-wrapper">
             <input type="text" id="taskInput" placeholder="Nova Tarefa">
             <i class="fas fa-chevron-right submit-arrow" onclick="addTask()"></i>
         </div>
-
-        <!-- Category Input -->
         <input type="text" id="catInput" placeholder="Categoria">
     </div>
 
@@ -201,49 +214,53 @@
     </div>
 
     <script>
-        // Load tasks immediately
         loadTasks();
 
         async function loadTasks() {
-            const response = await fetch('/tasks');
-            const data = await response.json();
-            const grid = document.getElementById('taskGrid');
-            grid.innerHTML = '';
+            try {
+                const response = await fetch('/tasks');
+                const data = await response.json();
+                const grid = document.getElementById('taskGrid');
+                grid.innerHTML = '';
 
-            data.tasks.forEach(task => {
-                // Determine if we have a category
-                const hasCategory = task.category !== null && task.category !== "";
-                
-                // CSS class logic
-                const cardClass = hasCategory ? 'card has-category' : 'card no-category';
-                const completedClass = task.is_completed ? 'completed' : '';
+                data.tasks.forEach(task => {
+                    const hasCategory = task.category !== null && task.category !== "";
+                    const cardClass = hasCategory ? 'card has-category' : 'card no-category';
+                    const completedClass = task.is_completed ? 'completed' : '';
 
-                // HTML Structure logic
-                let contentHtml = '';
-                if (hasCategory) {
-                    // Style 2: Category top, Task bottom
-                    contentHtml = `
-                        <div class="card-category">${task.category}</div>
-                        <div class="card-task">${task.description}</div>
+                    let contentHtml = '';
+                    if (hasCategory) {
+                        contentHtml = `
+                            <div class="card-category">${task.category}</div>
+                            <div class="card-task">${task.description}</div>
+                        `;
+                    } else {
+                        contentHtml = `
+                            <div class="card-task">${task.description}</div>
+                        `;
+                    }
+
+                    const card = document.createElement('div');
+                    card.className = `${cardClass} ${completedClass}`;
+                    card.innerHTML = `
+                        ${contentHtml}
+                        
+                        <!-- Check Button -->
+                        <div class="check-circle" onclick="toggleTask(${task.id}, ${!task.is_completed})">
+                            <i class="fas fa-check"></i>
+                        </div>
+
+                        <!-- NEW: Delete Button -->
+                        <div class="delete-btn" onclick="deleteTask(${task.id})">
+                            <i class="fas fa-trash"></i>
+                        </div>
                     `;
-                } else {
-                    // Style 1: Task centered/left
-                    contentHtml = `
-                        <div class="card-task">${task.description}</div>
-                    `;
-                }
-
-                const card = document.createElement('div');
-                card.className = `${cardClass} ${completedClass}`;
-                card.innerHTML = `
-                    ${contentHtml}
-                    <div class="check-circle" onclick="toggleTask(${task.id}, ${!task.is_completed})">
-                        <i class="fas fa-check"></i>
-                    </div>
-                `;
-                
-                grid.appendChild(card);
-            });
+                    
+                    grid.appendChild(card);
+                });
+            } catch (e) {
+                console.error("Error loading tasks:", e);
+            }
         }
 
         async function addTask() {
@@ -264,7 +281,6 @@
                 })
             });
 
-            // limpa inputs
             descInput.value = '';
             catInput.value = '';
             loadTasks();
@@ -278,6 +294,18 @@
             });
             loadTasks();
         }
+
+        async function deleteTask(id) {
+            // Confirmation is optional, usually good for UX
+            if(confirm("Delete this task?")) {
+                await fetch(`/tasks/${id}`, {
+                    method: 'DELETE'
+                });
+                loadTasks();
+            }
+        }
     </script>
 </body>
 </html>
+
+
