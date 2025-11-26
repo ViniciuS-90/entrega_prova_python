@@ -176,7 +176,7 @@
             display: block;
         }
 
-        /* --- NEW: Delete Button (Bottom Right) --- */
+        /* --- Delete Button (Bottom Right) --- */
         .delete-btn {
             position: absolute;
             bottom: 20px;
@@ -250,7 +250,7 @@
                             <i class="fas fa-check"></i>
                         </div>
 
-                        <!-- NEW: Delete Button -->
+                        <!-- Delete Button (Direct Action) -->
                         <div class="delete-btn" onclick="deleteTask(${task.id})">
                             <i class="fas fa-trash"></i>
                         </div>
@@ -296,13 +296,11 @@
         }
 
         async function deleteTask(id) {
-            // Confirmation is optional, usually good for UX
-            if(confirm("Delete this task?")) {
-                await fetch(`/tasks/${id}`, {
-                    method: 'DELETE'
-                });
-                loadTasks();
-            }
+            // Immediate deletion, no confirmation dialog
+            await fetch(`/tasks/${id}`, {
+                method: 'DELETE'
+            });
+            loadTasks();
         }
     </script>
 </body>
